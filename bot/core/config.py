@@ -94,10 +94,29 @@ class Settings(BaseSettings):
     @field_validator("superadmin_ids", mode="before")
     @classmethod
     def _split_admin_ids(cls, v: object) -> list[int]:
+        if v is None or v == "":
+            return []
         if isinstance(v, str):
-            return [int(x) for x in v.split(",") if x.strip()]
+            # حذف کامنت inline بعد از # (مثلا: "111,222  # my ids")
+            clean = v.split("#", 1)[0].strip()
+            ids: list[int] = []
+            for x in clean.split(","):
+                x = x.strip()
+                if not x:
+                    continue
+                try:
+                    ids.append(int(x))
+                except ValueError:
+                    continue
+            return ids
         if isinstance(v, list):
-            return [int(x) for x in v]
+            out: list[int] = []
+            for x in v:
+                try:
+                    out.append(int(x))
+                except (ValueError, TypeError):
+                    continue
+            return out
         return []
 
 
