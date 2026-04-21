@@ -29,9 +29,27 @@ class UserService:
     ) -> tuple[User, bool]:
         """کاربر را برمی‌گرداند؛ در صورت نبود ایجاد می‌کند.
         خروجی: (user, is_new)
+
+        برای superadmin ها (هم جدید هم موجود) نقش از env اعمال می‌شود.
         """
+        superadmin_ids = set(get_settings().superadmin_ids)
         user = await self.users.get_by_telegram_id(telegram_id)
         if user:
+            # ارتقای نقش برای superadminها در صورت لزوم
+            if telegram_id in superadmin_ids and user.role != UserRole.SUPERADMIN:
+                user.role = UserRole.SUPERADMIN
+                await self.session.flush()
+                logger.info(f"⬆️ کاربر {telegram_id} به SUPERADMIN ارتقا یافت")
+            # به‌روزرسانی username/full_name در صورت تغییر
+            changed = False
+            if username and user.username != username:
+                user.username = username
+                changed = True
+            if full_name and user.full_name != full_name:
+                user.full_name = full_name
+                changed = True
+            if changed:
+                await self.session.flush()
             return user, False
 
         referred_by_id: int | None = None
@@ -46,11 +64,11 @@ class UserService:
             full_name=full_name,
             referred_by_id=referred_by_id,
         )
-        # ارتقای نقش برای superadmin ها از env
-        if telegram_id in get_settings().superadmin_ids:
+        if telegram_id in superadmin_ids:
             user.role = UserRole.SUPERADMIN
+            await self.session.flush()
 
-        logger.info(f"👤 کاربر جدید ثبت شد: {telegram_id}")
+        logger.info(f"👤 کاربر جدید ثبت شد: {telegram_id} (role={user.role.value})")
         return user, True
 
     async def get_or_raise(self, telegram_id: int) -> User:

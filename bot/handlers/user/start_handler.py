@@ -39,6 +39,7 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             await UserService(session).ensure_user(
                 tg_user.id, tg_user.username, tg_user.full_name, referred_by_code=ref_code
             )
+        logger.info(f"start_cmd: ensure_user تکمیل شد برای {tg_user.id}")
     except Exception as e:  # noqa: BLE001
         logger.exception(f"خطا در ensure_user (start_cmd): {e}")
         if update.effective_message:
@@ -48,6 +49,18 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     await send_main_menu(update, context)
+
+
+async def myid_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """نمایش telegram_id کاربر — برای تنظیم SUPERADMIN_IDS."""
+    tg_user = update.effective_user
+    if tg_user is None or update.effective_message is None:
+        return
+    await update.effective_message.reply_html(
+        f"🆔 شناسهٔ تلگرام شما:\n<code>{tg_user.id}</code>\n\n"
+        f"برای ادمین شدن، این عدد را در فایل <code>.env</code> در متغیر "
+        f"<code>SUPERADMIN_IDS</code> قرار دهید و ربات را restart کنید."
+    )
 
 
 @auth_required
@@ -125,6 +138,7 @@ def build_start_handlers(app: Application) -> None:
     app.add_handler(CommandHandler("start", start_cmd))
     app.add_handler(CommandHandler("profile", profile_cmd))
     app.add_handler(CommandHandler("referral", referral_cmd))
+    app.add_handler(CommandHandler("myid", myid_cmd))
     # Fallback برای دکمه‌های کیبورد اصلی
     app.add_handler(
         MessageHandler(filters.TEXT & ~filters.COMMAND, menu_router), group=10
