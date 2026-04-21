@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from loguru import logger
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 from bot.core.config import get_settings
 from bot.core.database import db
+from bot.domain.enums import TransactionType
 from bot.handlers.common import send_main_menu
 from bot.handlers.messages import t
 from bot.middlewares.auth_middleware import auth_required
@@ -15,7 +17,6 @@ from bot.middlewares.rate_limit_middleware import rate_limited
 from bot.repositories.order_repo import OrderRepository
 from bot.repositories.user_repo import UserRepository, WalletTransactionRepository
 from bot.services.user_service import UserService
-from bot.domain.enums import TransactionType
 
 
 @log_update
@@ -24,17 +25,28 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     tg_user = update.effective_user
     if tg_user is None:
         return
-    # پردازش پارامتر deep-link برای معرفی: /start ref_CODE
+    logger.info(
+        f"📥 /start از کاربر {tg_user.id} ({tg_user.username or '-'}) دریافت شد"
+    )
     ref_code: str | None = None
     if context.args:
         arg = context.args[0]
         if arg.startswith("ref_"):
             ref_code = arg[4:]
 
-    async with db.session() as session:
-        await UserService(session).ensure_user(
-            tg_user.id, tg_user.username, tg_user.full_name, referred_by_code=ref_code
-        )
+    try:
+        async with db.session() as session:
+            await UserService(session).ensure_user(
+                tg_user.id, tg_user.username, tg_user.full_name, referred_by_code=ref_code
+            )
+    except Exception as e:  # noqa: BLE001
+        logger.exception(f"خطا در ensure_user (start_cmd): {e}")
+        if update.effective_message:
+            await update.effective_message.reply_text(
+                "❌ خطا در ثبت‌نام. لطفاً کمی بعد دوباره تلاش کنید."
+            )
+        return
+
     await send_main_menu(update, context)
 
 

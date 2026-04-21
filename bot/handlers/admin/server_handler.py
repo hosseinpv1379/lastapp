@@ -242,5 +242,7 @@ def build_server_handlers(app: Application) -> None:
         fallbacks=[CommandHandler("cancel", cancel_conversation)],
         name="add_server",
         persistent=False,
+        per_message=False,
+        per_chat=True,
     )
     app.add_handler(conv)

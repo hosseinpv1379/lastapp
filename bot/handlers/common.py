@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from html import escape as html_escape
+
+from loguru import logger
 from telegram import Update
 from telegram.ext import ContextTypes
 
@@ -20,13 +23,22 @@ async def send_main_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     tg_user = update.effective_user
     if tg_user is None or update.effective_message is None:
         return
-    async with db.session() as session:
-        service = UserService(session)
-        user, is_new = await service.ensure_user(
-            tg_user.id, tg_user.username, tg_user.full_name
+    try:
+        async with db.session() as session:
+            service = UserService(session)
+            user, is_new = await service.ensure_user(
+                tg_user.id, tg_user.username, tg_user.full_name
+            )
+    except Exception as e:  # noqa: BLE001
+        logger.exception(f"خطا در ensure_user: {e}")
+        await update.effective_message.reply_text(
+            "❌ خطا در راه‌اندازی حساب. لطفاً دوباره /start بزنید."
         )
+        return
+
     is_admin = user.role in ADMIN_ROLES
-    text = t("welcome_new", name=tg_user.full_name or "") if is_new else t("welcome")
+    safe_name = html_escape(tg_user.full_name or "")
+    text = t("welcome_new", name=safe_name) if is_new else t("welcome")
     await update.effective_message.reply_html(text, reply_markup=main_menu(is_admin))
 
 
@@ -34,7 +46,8 @@ async def cancel_conversation(update: Update, context: ContextTypes.DEFAULT_TYPE
     """هندلر /cancel مشترک."""
     if update.effective_message:
         await update.effective_message.reply_text(t("cancelled"))
-    context.user_data.clear()  # type: ignore[union-attr]
+    if context.user_data is not None:
+        context.user_data.clear()
     from telegram.ext import ConversationHandler
 
     return ConversationHandler.END
