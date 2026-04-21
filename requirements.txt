@@ -1,0 +1,17 @@
+python-telegram-bot[all]==21.6
+SQLAlchemy==2.0.35
+aiomysql==0.2.0
+PyMySQL==1.1.1
+alembic==1.13.3
+redis==5.1.1
+aiohttp==3.10.10
+pydantic==2.9.2
+pydantic-settings==2.6.0
+APScheduler==3.10.4
+loguru==0.7.2
+cryptography==43.0.3
+qrcode[pil]==7.4.2
+Pillow==11.0.0
+sentry-sdk==2.17.0
+python-dotenv==1.0.1
+tenacity==9.0.0
