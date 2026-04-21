@@ -10,7 +10,7 @@ from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from bot.core.database import Base
-from bot.domain.enums import OrderStatus, PaymentMethod
+from bot.domain.enums import OrderStatus, PaymentMethod, enum_values_callable
 from bot.domain.models._mixins import TimestampMixin
 
 if TYPE_CHECKING:
@@ -38,14 +38,27 @@ class Order(Base, TimestampMixin):
     )
 
     status: Mapped[OrderStatus] = mapped_column(
-        SAEnum(OrderStatus, name="order_status"),
+        SAEnum(
+            OrderStatus,
+            name="order_status",
+            values_callable=enum_values_callable(OrderStatus),
+            native_enum=True,
+            validate_strings=True,
+        ),
         default=OrderStatus.PENDING,
         nullable=False,
         index=True,
     )
     amount_paid: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     payment_method: Mapped[PaymentMethod | None] = mapped_column(
-        SAEnum(PaymentMethod, name="payment_method"), nullable=True
+        SAEnum(
+            PaymentMethod,
+            name="payment_method",
+            values_callable=enum_values_callable(PaymentMethod),
+            native_enum=True,
+            validate_strings=True,
+        ),
+        nullable=True,
     )
     payment_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
 

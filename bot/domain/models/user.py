@@ -20,7 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from bot.core.database import Base
-from bot.domain.enums import TransactionType, UserRole
+from bot.domain.enums import TransactionType, UserRole, enum_values_callable
 from bot.domain.models._mixins import TimestampMixin
 
 if TYPE_CHECKING:
@@ -35,7 +35,15 @@ class User(Base, TimestampMixin):
     username: Mapped[str | None] = mapped_column(String(64), nullable=True)
     full_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
     role: Mapped[UserRole] = mapped_column(
-        SAEnum(UserRole, name="user_role"), default=UserRole.USER, nullable=False
+        SAEnum(
+            UserRole,
+            name="user_role",
+            values_callable=enum_values_callable(UserRole),
+            native_enum=True,
+            validate_strings=True,
+        ),
+        default=UserRole.USER,
+        nullable=False,
     )
     wallet_balance: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), default=Decimal("0"), nullable=False
@@ -70,7 +78,14 @@ class WalletTransaction(Base):
     )
     amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     type: Mapped[TransactionType] = mapped_column(
-        SAEnum(TransactionType, name="transaction_type"), nullable=False
+        SAEnum(
+            TransactionType,
+            name="transaction_type",
+            values_callable=enum_values_callable(TransactionType),
+            native_enum=True,
+            validate_strings=True,
+        ),
+        nullable=False,
     )
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     ref_id: Mapped[str | None] = mapped_column(String(128), nullable=True)

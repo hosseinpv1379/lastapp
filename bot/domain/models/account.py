@@ -19,7 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from bot.core.database import Base
-from bot.domain.enums import AccountStatus
+from bot.domain.enums import AccountStatus, enum_values_callable
 from bot.domain.models._mixins import TimestampMixin
 
 if TYPE_CHECKING:
@@ -54,7 +54,13 @@ class VpnAccount(Base, TimestampMixin):
     expire_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     status: Mapped[AccountStatus] = mapped_column(
-        SAEnum(AccountStatus, name="account_status"),
+        SAEnum(
+            AccountStatus,
+            name="account_status",
+            values_callable=enum_values_callable(AccountStatus),
+            native_enum=True,
+            validate_strings=True,
+        ),
         default=AccountStatus.ACTIVE,
         nullable=False,
         index=True,

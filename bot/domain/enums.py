@@ -3,6 +3,17 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Any
+
+
+def enum_values(enum_cls: type[StrEnum]) -> list[str]:
+    """برای values_callable در SQLAlchemy Enum — مقادیر lowercase را برمی‌گرداند."""
+    return [e.value for e in enum_cls]
+
+
+def enum_values_callable(enum_cls: type[StrEnum]) -> Any:
+    """callable مورد نیاز SQLAlchemy."""
+    return lambda obj: [e.value for e in obj]
 
 
 class UserRole(StrEnum):
