@@ -33,6 +33,9 @@ class UserService:
         برای superadmin ها (هم جدید هم موجود) نقش از env اعمال می‌شود.
         """
         superadmin_ids = set(get_settings().superadmin_ids)
+        logger.debug(
+            f"ensure_user: telegram_id={telegram_id} superadmin_ids={superadmin_ids}"
+        )
         user = await self.users.get_by_telegram_id(telegram_id)
         if user:
             # ارتقای نقش برای superadminها در صورت لزوم
@@ -40,6 +43,10 @@ class UserService:
                 user.role = UserRole.SUPERADMIN
                 await self.session.flush()
                 logger.info(f"⬆️ کاربر {telegram_id} به SUPERADMIN ارتقا یافت")
+            elif telegram_id not in superadmin_ids:
+                logger.debug(
+                    f"ensure_user: {telegram_id} در SUPERADMIN_IDS نیست → نقش = {user.role.value}"
+                )
             # به‌روزرسانی username/full_name در صورت تغییر
             changed = False
             if username and user.username != username:
